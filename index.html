@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SprintWrite - Speed Writing Trainer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        darkBg: '#0f172a',
+                        darkCard: '#1e293b',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.3s ease;
+        }
+
+        .countdown-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.98);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            font-size: clamp(10rem, 40vw, 25rem);
+            font-weight: 800;
+            color: #1e293b;
+        }
+
+        .dark .countdown-overlay {
+            background: rgba(15, 23, 42, 0.98);
+            color: #f1f5f9;
+        }
+
+        .writing-area {
+            resize: none;
+        }
+
+        .progress-red { color: #ef4444; }
+        .progress-orange { color: #f97316; }
+        .progress-green { color: #22c55e; }
+
+        .bg-timer-green { background-color: #22c55e; }
+        .bg-timer-orange { background-color: #f97316; }
+        .bg-timer-red { background-color: #ef4444; }
+
+        #timeBarInner {
+            transition: height 1s linear, background-color 0.5s ease;
+        }
+
+        /* Custom Scrollbar for dark mode */
+        .dark ::-webkit-scrollbar { width: 8px; }
+        .dark ::-webkit-scrollbar-track { background: #1e293b; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-slate-100 dark:bg-darkBg p-2 md:p-4">
+
+    <div id="countdown" class="countdown-overlay"></div>
+
+    <div class="w-full max-w-4xl bg-white dark:bg-darkCard rounded-2xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-700 h-full max-h-[95vh] flex flex-col transition-colors">
+        <!-- Header -->
+        <div class="bg-slate-900 dark:bg-black p-4 text-white flex justify-between items-center shrink-0">
+            <div class="flex items-center gap-3">
+                <div>
+                    <h1 class="text-xl font-bold leading-none">SprintWrite</h1>
+                    <p class="text-slate-400 text-[10px] uppercase tracking-widest mt-1">NAPLAN Trainer</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <button onclick="toggleDarkMode()" class="p-2 hover:bg-slate-800 rounded-lg transition" title="Toggle Dark Mode">
+                    <svg id="sunIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 9h-1m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707-.707M12 8a4 4 0 110 8 4 4 0 010-8z"></path></svg>
+                    <svg id="moonIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                </button>
+                <div id="timerDisplay" class="text-3xl font-mono font-bold hidden bg-slate-800 dark:bg-slate-900 px-4 py-1 rounded-lg border border-slate-700">05:00</div>
+            </div>
+        </div>
+
+        <!-- Setup Screen -->
+        <div id="setupScreen" class="p-6 md:p-8 space-y-6 flex-1 flex flex-col justify-center overflow-y-auto">
+            <!-- Genre Selection -->
+            <div class="space-y-3">
+                <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest text-center">Select Writing Genre</label>
+                <div class="flex p-1 bg-slate-100 dark:bg-slate-800 rounded-xl gap-1">
+                    <button id="btnNarrative" onclick="setGenre('narrative')" class="flex-1 py-2 rounded-lg font-bold text-sm transition-all bg-white dark:bg-slate-600 shadow-sm dark:text-white">Narrative</button>
+                    <button id="btnPersuasive" onclick="setGenre('persuasive')" class="flex-1 py-2 rounded-lg font-bold text-sm transition-all text-slate-500 dark:text-slate-400 hover:text-slate-700">Persuasive</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="space-y-3">
+                    <div class="flex justify-between">
+                        <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Word Target</label>
+                        <span id="wordVal" class="text-sm font-bold text-blue-600 dark:text-blue-400">80</span>
+                    </div>
+                    <input type="range" id="wordSlider" min="20" max="300" value="80" step="5" class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                </div>
+                <div class="space-y-3">
+                    <div class="flex justify-between">
+                        <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Time Limit</label>
+                        <span id="timeVal" class="text-sm font-bold text-blue-600 dark:text-blue-400">5 mins</span>
+                    </div>
+                    <input type="range" id="timeSlider" min="1" max="15" value="5" step="1" class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Writing Topic</label>
+                <div class="flex gap-2">
+                    <button onclick="generateRandomPrompt()" class="flex-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-4 py-2 rounded-lg text-xs font-bold transition border border-slate-200 dark:border-slate-700">Random Prompt</button>
+                    <button onclick="enableCustomPrompt()" class="flex-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-4 py-2 rounded-lg text-xs font-bold transition border border-slate-200 dark:border-slate-700">Write My Own</button>
+                </div>
+                <textarea id="promptBox" readonly class="w-full p-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-200 italic text-sm transition-all focus:ring-2 focus:ring-blue-500 outline-none" rows="2">Click 'Random Prompt' to get started...</textarea>
+            </div>
+
+            <button onclick="startCountdown()" class="w-full py-5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-2xl shadow-lg shadow-blue-200 dark:shadow-none transition-all transform hover:scale-[1.01] active:scale-[0.98]">
+                START SPRINT
+            </button>
+        </div>
+
+        <!-- Writing Screen -->
+        <div id="writingScreen" class="p-4 md:p-6 flex-1 flex flex-col hidden space-y-4 overflow-hidden">
+            <div class="bg-blue-50 dark:bg-blue-900/20 border-l-4 border-blue-400 p-3 rounded-r-lg shrink-0">
+                <p id="activePrompt" class="text-slate-700 dark:text-slate-300 text-sm italic font-medium"></p>
+            </div>
+
+            <div class="flex-1 flex gap-4 overflow-hidden">
+                <!-- Vertical Progress Bar -->
+                <div class="w-4 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden flex flex-col justify-end border border-slate-200 dark:border-slate-700">
+                    <div id="timeBarInner" class="w-full bg-timer-green rounded-t-full" style="height: 100%;"></div>
+                </div>
+
+                <!-- Text Area -->
+                <textarea id="mainInput" class="writing-area flex-1 p-5 text-xl bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-2xl focus:border-blue-500 dark:focus:border-blue-400 focus:outline-none shadow-inner" placeholder="Start typing..."></textarea>
+            </div>
+
+            <!-- Word Counter & Controls -->
+            <div class="flex items-center justify-between shrink-0 h-20">
+                <div class="flex-1 flex flex-col items-center">
+                    <div id="wordCounter" class="text-6xl font-black progress-red leading-none">0</div>
+                    <div class="text-slate-500 dark:text-slate-400 text-[10px] font-bold uppercase tracking-widest mt-1">Words / <span id="targetDisplay">80</span></div>
+                </div>
+                <button onclick="finishSession()" class="px-6 py-3 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold rounded-xl hover:bg-slate-300 dark:hover:bg-slate-600 transition text-sm">FINISH</button>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="resultScreen" class="p-6 md:p-10 text-center space-y-6 hidden flex-1 flex flex-col justify-center overflow-y-auto">
+            <div id="resultStatus" class="text-4xl font-black dark:text-white">Session Complete!</div>
+            <div class="flex gap-4 max-w-sm mx-auto w-full">
+                <div class="flex-1 p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700">
+                    <div class="text-[10px] uppercase font-bold text-slate-400 mb-1">Written</div>
+                    <div id="finalWords" class="text-3xl font-black dark:text-white">0</div>
+                </div>
+                <div class="flex-1 p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700">
+                    <div class="text-[10px] uppercase font-bold text-slate-400 mb-1">Target</div>
+                    <div id="finalTarget" class="text-3xl font-black dark:text-white">0</div>
+                </div>
+            </div>
+            <div class="bg-slate-50 dark:bg-slate-800/50 p-6 rounded-2xl text-left max-h-48 overflow-y-auto italic text-slate-700 dark:text-slate-300 text-lg border border-slate-200 dark:border-slate-700 shadow-inner" id="savedText"></div>
+            <button onclick="location.reload()" class="w-full py-5 bg-blue-600 text-white font-bold rounded-xl text-xl">NEW SPRINT</button>
+        </div>
+    </div>
+
+    <script>
+        const narrativePrompts = [
+            "The day the animals started talking.", "The secret door in the school basement.", "The time I travelled to the year 3000.", "The mysterious package on the doorstep.", "The invisible friend who wasn't imaginary.", "The island where everything is made of candy.", "The robot that learned to feel.", "The day gravity stopped working.", "The magical book that writes itself.", "The mystery of the missing statue.", "The day I woke up as a giant.", "The underwater city of the future.", "The dragon who couldn't breathe fire.", "The haunted library at midnight.", "The alien who wanted to go to school.", "The flying car that took me home.", "The discovery of a new dinosaur.", "The mountain that moved.", "The clock that could stop time.", "The key to a different world.", "The tree that grew money.", "A message in a bottle from 100 years ago.", "The person who lived in my attic.", "The shadow that had a life of its own.", "The day it rained chocolate."
+        ];
+
+        const persuasivePrompts = [
+            "Should school uniforms be banned?", "Is social media good for teenagers?", "Should homework be illegal?", "Should we explore space or our oceans?", "Why everyone should learn to cook.", "Should junk food be sold in schools?", "Is video gaming a real sport?", "Why we should protect the rainforests.", "Should mobile phones be allowed in class?", "Should zoo's be closed forever?", "Is it better to be famous or rich?", "Why we should plant more trees.", "Should kids get pocket money for chores?", "Why teamwork is better than working alone.", "Should kids have a say in what they learn?", "Is it better to live in the city or the country?", "Why exercise makes you smarter.", "Should every student learn a second language?", "Should we build a city on Mars?", "Why we should reduce plastic waste.", "Is it better to be an early bird or a night owl?", "Should competitive sports be mandatory?", "Why kindness is the most important trait.", "Should the weekend be three days long?", "Should every home have a robot helper?"
+        ];
+
+        let currentGenre = 'narrative';
+        let timeLeft = 0;
+        let totalTime = 0;
+        let timerId = null;
+        let targetWords = 80;
+
+        const wordSlider = document.getElementById('wordSlider');
+        const timeSlider = document.getElementById('timeSlider');
+        const wordVal = document.getElementById('wordVal');
+        const timeVal = document.getElementById('timeVal');
+        const promptBox = document.getElementById('promptBox');
+        const mainInput = document.getElementById('mainInput');
+        const wordCounter = document.getElementById('wordCounter');
+        const timeBarInner = document.getElementById('timeBarInner');
+
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+            const isDark = document.documentElement.classList.contains('dark');
+            document.getElementById('sunIcon').classList.toggle('hidden', !isDark);
+            document.getElementById('moonIcon').classList.toggle('hidden', isDark);
+        }
+
+        function setGenre(genre) {
+            currentGenre = genre;
+            const bN = document.getElementById('btnNarrative');
+            const bP = document.getElementById('btnPersuasive');
+            
+            if(genre === 'narrative') {
+                bN.className = "flex-1 py-2 rounded-lg font-bold text-sm transition-all bg-white dark:bg-slate-600 shadow-sm dark:text-white";
+                bP.className = "flex-1 py-2 rounded-lg font-bold text-sm transition-all text-slate-500 dark:text-slate-400 hover:text-slate-700";
+            } else {
+                bP.className = "flex-1 py-2 rounded-lg font-bold text-sm transition-all bg-white dark:bg-slate-600 shadow-sm dark:text-white";
+                bN.className = "flex-1 py-2 rounded-lg font-bold text-sm transition-all text-slate-500 dark:text-slate-400 hover:text-slate-700";
+            }
+            promptBox.value = "Click 'Random Prompt' to get a " + genre + " topic...";
+        }
+
+        wordSlider.oninput = () => {
+            wordVal.textContent = wordSlider.value;
+            targetWords = parseInt(wordSlider.value);
+            document.getElementById('targetDisplay').textContent = targetWords;
+        };
+
+        timeSlider.oninput = () => {
+            timeVal.textContent = timeSlider.value + " mins";
+        };
+
+        function generateRandomPrompt() {
+            const list = currentGenre === 'narrative' ? narrativePrompts : persuasivePrompts;
+            const random = list[Math.floor(Math.random() * list.length)];
+            promptBox.value = random;
+            promptBox.readOnly = true;
+            promptBox.classList.add('italic');
+        }
+
+        function enableCustomPrompt() {
+            promptBox.readOnly = false;
+            promptBox.value = "";
+            promptBox.placeholder = "Type your own " + currentGenre + " prompt...";
+            promptBox.focus();
+            promptBox.classList.remove('italic');
+        }
+
+        function startCountdown() {
+            if (promptBox.value.trim() === "" || promptBox.value.includes("Click 'Random Prompt'")) {
+                generateRandomPrompt();
+            }
+            const countdownEl = document.getElementById('countdown');
+            countdownEl.style.display = 'flex';
+            let count = 3;
+            countdownEl.textContent = count;
+
+            const int = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    countdownEl.textContent = count;
+                } else if (count === 0) {
+                    countdownEl.textContent = "GO!";
+                } else {
+                    clearInterval(int);
+                    countdownEl.style.display = 'none';
+                    initWriting();
+                }
+            }, 1000);
+        }
+
+        function initWriting() {
+            document.getElementById('setupScreen').classList.add('hidden');
+            document.getElementById('writingScreen').classList.remove('hidden');
+            document.getElementById('timerDisplay').classList.remove('hidden');
+            document.getElementById('activePrompt').textContent = `[${currentGenre.toUpperCase()}] ${promptBox.value}`;
+            
+            totalTime = parseInt(timeSlider.value) * 60;
+            timeLeft = totalTime;
+            updateTimerDisplay();
+            
+            mainInput.value = "";
+            mainInput.focus();
+            
+            timerId = setInterval(updateTimer, 1000);
+        }
+
+        function updateTimer() {
+            timeLeft--;
+            if (timeLeft <= 0) finishSession();
+            updateTimerDisplay();
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(timeLeft / 60);
+            const secs = timeLeft % 60;
+            document.getElementById('timerDisplay').textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            
+            const percentage = (timeLeft / totalTime) * 100;
+            timeBarInner.style.height = percentage + "%";
+
+            timeBarInner.className = "w-full rounded-t-full";
+            if (percentage > 66) timeBarInner.classList.add('bg-timer-green');
+            else if (percentage > 33) timeBarInner.classList.add('bg-timer-orange');
+            else timeBarInner.classList.add('bg-timer-red');
+
+            if (timeLeft < 30) document.getElementById('timerDisplay').classList.add('text-red-500');
+        }
+
+        mainInput.addEventListener('input', () => {
+            const text = mainInput.value.trim();
+            const count = text === "" ? 0 : text.split(/\s+/).length;
+            wordCounter.textContent = count;
+            
+            wordCounter.className = "text-6xl font-black transition-colors duration-300";
+            if (count >= targetWords) wordCounter.classList.add('progress-green');
+            else if (count >= targetWords * 0.9) wordCounter.classList.add('progress-orange');
+            else wordCounter.classList.add('progress-red');
+        });
+
+        function finishSession() {
+            clearInterval(timerId);
+            const text = mainInput.value.trim();
+            const count = text === "" ? 0 : text.split(/\s+/).length;
+
+            document.getElementById('writingScreen').classList.add('hidden');
+            document.getElementById('timerDisplay').classList.add('hidden');
+            document.getElementById('resultScreen').classList.remove('hidden');
+
+            document.getElementById('finalWords').textContent = count;
+            document.getElementById('finalTarget').textContent = targetWords;
+            document.getElementById('savedText').textContent = text || "[No text written]";
+            
+            const status = document.getElementById('resultStatus');
+            if (count >= targetWords) {
+                status.textContent = "Goal Achieved! 🎉";
+                status.className = "text-4xl font-black text-green-500";
+            } else {
+                status.textContent = "Keep Practicing!";
+                status.className = "text-4xl font-black text-slate-700 dark:text-slate-300";
+            }
+        }
+    </script>
+</body>
+</html>
